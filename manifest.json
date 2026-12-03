@@ -1,6 +1,6 @@
 {
   "name": "Atlas: Your Dog Buddy",
-  "version": "1.8",
+  "version": "1.7",
   "description": "He's a good boy",
   "manifest_version": 3,
   "icons": {
@@ -43,5 +43,5 @@
     "open_in_tab": true
   },
   "host_permissions": ["<all_urls>"],
-  "permissions": ["activeTab", "storage"]
+  "permissions": ["storage"]
 }
