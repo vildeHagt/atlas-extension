@@ -72,9 +72,7 @@ function walkAtlasDog(walkDuration) {
       diggingAtlas();
     }, timeToDigPosition);
   } else {
-    setTimeout(() => {
-      img.remove();
-    }, walkDuration);
+    img.removeTimer = setTimeout(() => img.remove(), walkDuration);
   }
 }
 
@@ -83,8 +81,7 @@ function injectWalkingAtlasDog(walkDuration) {
   if (img != null) {
     img.remove();
   }
-  img = document.createElement("img");
-  img.src = getWalkingAtlasImageUrl();
+  img = createAtlasSprite(getWalkingAtlasImageUrl());
   img.id = ATLAS_ID;
   img.style.position = "fixed";
   img.style.bottom = "0px";
@@ -93,6 +90,9 @@ function injectWalkingAtlasDog(walkDuration) {
   img.style.height = "60px";
   img.style.zIndex = 99999;
   img.style.transition = `left ${walkDuration}ms linear`;
+  img.dataset.walkDuration = walkDuration;
+  img.style.cursor = "pointer";
+  img.addEventListener("click", petAtlas);
   document.body.appendChild(img);
 }
 
@@ -100,8 +100,9 @@ function diggingAtlas() {
   const img = document.getElementById(ATLAS_ID);
   if (!img) return;
 
+  img.dataset.digging = "true";
   const currentLeft = window.getComputedStyle(img).left;
-  img.src = getDiggingAtlasImageUrl();
+  img.setGif(getDiggingAtlasImageUrl());
   img.style.transition = "none";
   img.style.left = currentLeft;
   img.style.height = "50px";
