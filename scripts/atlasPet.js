@@ -8,7 +8,8 @@ const PET_GLIDE_PX = 25;
 
 function petAtlas() {
   const img = document.getElementById("atlas-dog-walker");
-  if (!img || img.dataset.digging || img.dataset.paused) return;
+  if (!img || img.dataset.digging || img.dataset.paused || img.dataset.fetching) return;
+  if (atlasWasDragged()) return;
 
   pauseWalk(img);
 

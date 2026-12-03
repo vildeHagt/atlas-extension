@@ -22,6 +22,10 @@
         "gifs/fall-atlasWag.gif",
         "gifs/christmas-atlasWag.gif",
         "gifs/atlasGhostWag.gif",
+        "gifs/atlasWalkBall.gif",
+        "gifs/fall-atlasWalkBall.gif",
+        "gifs/christmas-atlasWalkBall.gif",
+        "gifs/atlasGhostBall.gif",
         "gifs/ghostGrave.gif"
       ],
       "matches": ["<all_urls>"]
@@ -29,7 +33,7 @@
   ],
   "content_scripts": [
     {
-      "js": ["scripts/atlasSprite.js", "scripts/atlasPet.js", "scripts/atlasDog.js"],
+      "js": ["scripts/atlasSprite.js", "scripts/atlasPet.js", "scripts/atlasBall.js", "scripts/atlasDog.js"],
       "css": ["css/styles.css"],
       "matches": ["<all_urls>"]
     }
