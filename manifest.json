@@ -18,6 +18,10 @@
         "gifs/atlasDigging.gif",
         "gifs/christmas-atlasDigging-snow.gif",
         "gifs/atlasGhost.gif",
+        "gifs/atlasWag.gif",
+        "gifs/fall-atlasWag.gif",
+        "gifs/christmas-atlasWag.gif",
+        "gifs/atlasGhostWag.gif",
         "gifs/ghostGrave.gif"
       ],
       "matches": ["<all_urls>"]

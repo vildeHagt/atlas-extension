@@ -10,6 +10,20 @@ const XMAS_DIGGING = chrome.runtime.getURL("gifs/christmas-atlasDigging-snow.gif
 const FALL_DIGGING = chrome.runtime.getURL("gifs/atlas-diggingFall.gif");
 const GHOST_DIGGING = chrome.runtime.getURL("gifs/ghostGrave.gif");
 
+function getWaggingAtlasImageUrl() {
+  const now = new Date().getMonth();
+  switch (now) {
+    case 8:
+      return chrome.runtime.getURL("gifs/fall-atlasWag.gif");
+    case 9:
+      return chrome.runtime.getURL("gifs/atlasGhostWag.gif");
+    case 11:
+      return chrome.runtime.getURL("gifs/christmas-atlasWag.gif");
+  }
+
+  return chrome.runtime.getURL("gifs/atlasWag.gif");
+}
+
 function getWalkingAtlasImageUrl() {
   const now = new Date().getMonth();
   switch (now) {

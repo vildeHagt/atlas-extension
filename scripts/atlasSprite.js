@@ -28,6 +28,41 @@ function decodeGifFrames(url) {
   return atlasFrameCache.get(url);
 }
 
+const atlasIdleCache = new WeakMap();
+
+// The standing pose is the frame where the legs (bottom of the sprite) are
+// closest together, measured by the horizontal spread of opaque pixels.
+function findIdleFrame(frames) {
+  if (atlasIdleCache.has(frames)) return atlasIdleCache.get(frames);
+  let best = 0;
+  let bestSpread = Infinity;
+  frames.forEach(({ bitmap }, i) => {
+    const { width, height } = bitmap;
+    const scratch = new OffscreenCanvas(width, height);
+    const ctx = scratch.getContext("2d", { willReadFrequently: true });
+    ctx.drawImage(bitmap, 0, 0);
+    const top = Math.floor(height * 0.7);
+    const { data } = ctx.getImageData(0, top, width, height - top);
+    let min = width;
+    let max = -1;
+    for (let y = 0; y < height - top; y++) {
+      for (let x = 0; x < width; x++) {
+        if (data[(y * width + x) * 4 + 3] > 20) {
+          if (x < min) min = x;
+          if (x > max) max = x;
+        }
+      }
+    }
+    const spread = max - min;
+    if (max >= 0 && spread < bestSpread) {
+      bestSpread = spread;
+      best = i;
+    }
+  });
+  atlasIdleCache.set(frames, best);
+  return best;
+}
+
 function createAtlasSprite(url) {
   if (typeof ImageDecoder === "undefined") {
     const img = document.createElement("img");
@@ -65,9 +100,10 @@ function createAtlasSprite(url) {
     timer = setTimeout(tick, frames[index].duration);
   }
 
-  canvas.setGif = async (newUrl) => {
+  canvas.setGif = async (newUrl, forcePlay = false) => {
     const id = ++loadId;
     clearTimeout(timer);
+    if (forcePlay) paused = false;
     try {
       const decoded = await decodeGifFrames(newUrl);
       if (id !== loadId) return;
@@ -80,14 +116,27 @@ function createAtlasSprite(url) {
     }
   };
 
+  // Slows the stride down and stops on the standing frame instead of freezing mid-step.
   canvas.pause = () => {
     paused = true;
     clearTimeout(timer);
+    if (!frames.length) return;
+    const idle = findIdleFrame(frames);
+    let slowdown = 1.6;
+    const step = () => {
+      if (!canvas.isConnected || index === idle) return;
+      index = (index + 1) % frames.length;
+      draw();
+      slowdown *= 1.4;
+      timer = setTimeout(step, frames[index].duration * slowdown);
+    };
+    timer = setTimeout(step, frames[index].duration * slowdown);
   };
 
   canvas.resume = () => {
     if (!paused) return;
     paused = false;
+    clearTimeout(timer);
     if (frames.length) timer = setTimeout(tick, frames[index].duration);
   };
 

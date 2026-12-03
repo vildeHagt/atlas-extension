@@ -2,7 +2,9 @@
 // Click-to-pet interaction: Atlas stops for a moment and hearts float up.
 // Loaded before atlasDog.js, which attaches petAtlas as a click handler.
 
-const PET_PAUSE_MS = 1500;
+const PET_PAUSE_MS = 2200;
+const PET_GLIDE_MS = 500;
+const PET_GLIDE_PX = 25;
 
 function petAtlas() {
   const img = document.getElementById("atlas-dog-walker");
@@ -18,34 +20,46 @@ function petAtlas() {
   }
 }
 
-// Freezes the dog in place, then resumes toward the right edge with the
-// remaining distance at the original speed.
+// Glides to a stop, holds, then eases back up to walking speed and continues
+// toward the right edge at the original speed.
 function pauseWalk(img) {
   img.dataset.paused = "true";
-  img.pause();
-  // Pausing cancels the original removal; it's rescheduled on resume.
   const shouldRemove = img.removeTimer !== undefined;
-  clearTimeout(img.removeTimer);
-  // Read the position first: cancelling the transition makes it snap to the end value.
-  const currentLeft = window.getComputedStyle(img).left;
-  img.style.transition = "none";
-  img.style.left = currentLeft;
+  clearTimeout(img.removeTimer); // rescheduled on resume
+
+  // Read the position before changing the transition, which would snap it to the end.
+  const stopLeft = parseFloat(window.getComputedStyle(img).left) + PET_GLIDE_PX;
+  img.style.transition = `left ${PET_GLIDE_MS}ms cubic-bezier(0, 0, 0.3, 1)`;
+  img.style.left = `${stopLeft}px`;
+  img.pause();
+  const wagUrl = getWaggingAtlasImageUrl();
+  if (typeof decodeGifFrames === "function" && typeof ImageDecoder !== "undefined") {
+    decodeGifFrames(wagUrl).catch(() => {}); // preload so the wag starts without delay
+  }
+  setTimeout(() => {
+    if (img.isConnected && !img.dataset.digging) img.setGif(wagUrl, true);
+  }, PET_GLIDE_MS);
 
   setTimeout(() => {
-    delete img.dataset.paused;
-    img.resume();
     if (!img.isConnected || img.dataset.digging) return;
+    img.setGif(getWalkingAtlasImageUrl(), true);
+    img.style.transition = `left ${PET_GLIDE_MS}ms cubic-bezier(0.7, 0, 1, 1)`;
+    img.style.left = `${stopLeft + PET_GLIDE_PX}px`;
 
-    const walkDuration = Number(img.dataset.walkDuration);
-    const totalDistance = window.innerWidth + 300;
-    const target = window.innerWidth + 150;
-    const remaining = Math.max(target - parseFloat(img.style.left), 0);
-    const duration = (remaining / totalDistance) * walkDuration;
+    setTimeout(() => {
+      delete img.dataset.paused;
+      if (!img.isConnected || img.dataset.digging) return;
 
-    img.getBoundingClientRect(); // flush so the transition starts from here
-    img.style.transition = `left ${duration}ms linear`;
-    img.style.left = `${target}px`;
-    if (shouldRemove) img.removeTimer = setTimeout(() => img.remove(), duration);
+      const walkDuration = Number(img.dataset.walkDuration);
+      const totalDistance = window.innerWidth + 300;
+      const target = window.innerWidth + 150;
+      const startLeft = stopLeft + PET_GLIDE_PX;
+      const duration = (Math.max(target - startLeft, 0) / totalDistance) * walkDuration;
+
+      img.style.transition = `left ${duration}ms linear`;
+      img.style.left = `${target}px`;
+      if (shouldRemove) img.removeTimer = setTimeout(() => img.remove(), duration);
+    }, PET_GLIDE_MS);
   }, PET_PAUSE_MS);
 }
 
