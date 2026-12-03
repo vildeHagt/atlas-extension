@@ -6,7 +6,7 @@ const XMAS_URL = chrome.runtime.getURL("gifs/christmas-atlas.gif");
 const FALL_URL = chrome.runtime.getURL("gifs/fall-atlasWalk.gif");
 const GHOST_URL = chrome.runtime.getURL("gifs/atlasGhost.gif");
 const ATLAS_DIGGING = chrome.runtime.getURL("gifs/atlasDigging.gif");
-const XMAS_DIGGING = chrome.runtime.getURL("gifs/christmas-atlasDigging.gif");
+const XMAS_DIGGING = chrome.runtime.getURL("gifs/christmas-atlasDigging-snow.gif");
 const FALL_DIGGING = chrome.runtime.getURL("gifs/atlas-diggingFall.gif");
 const GHOST_DIGGING = chrome.runtime.getURL("gifs/ghostGrave.gif");
 
