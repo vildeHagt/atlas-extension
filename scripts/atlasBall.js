@@ -6,6 +6,7 @@
 const BALL_SIZE = 9;
 const BALL_GRAVITY = 1800; // px/s^2
 const DOG_RUN_SPEED = 280; // px/s
+const GRAB_MAX_SPEED = 220; // px/s, ball speed he can still catch
 const DRAG_THRESHOLD = 6;
 const THROW_SAMPLE_MS = 100;
 const MAX_THROW_SPEED = 2000;
@@ -79,7 +80,6 @@ function attachBallDrag(img) {
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onUp);
       if (!ball) return;
-      stopFollow();
       atlasLastDragEnd = performance.now();
 
       let vx = 0;
@@ -95,7 +95,7 @@ function attachBallDrag(img) {
         vx *= MAX_THROW_SPEED / speed;
         vy *= MAX_THROW_SPEED / speed;
       }
-      throwBall(img, ball, ev.clientX, ev.clientY, vx, vy);
+      throwBall(img, ball, ev.clientX, ev.clientY, vx, vy, stopFollow, (px) => (ballX = px));
     };
 
     window.addEventListener("pointermove", onMove);
@@ -160,7 +160,7 @@ function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-function simulateBall(ball, x, y, vx, vy) {
+function simulateBall(ball, x, y, vx, vy, onMove, canGrab) {
   return new Promise((resolve) => {
     const r = BALL_SIZE / 2;
     const startedAt = performance.now();
@@ -196,6 +196,11 @@ function simulateBall(ball, x, y, vx, vy) {
         vy = Math.abs(vy) * 0.5;
       }
       placeBall(ball, x, y);
+      onMove(x);
+      if (canGrab(x, y, vx, vy)) {
+        resolve({ x, y });
+        return;
+      }
 
       const resting = y >= floor && vy === 0 && Math.abs(vx) < 12;
       if (resting || now - startedAt > 6000) {
@@ -208,8 +213,19 @@ function simulateBall(ball, x, y, vx, vy) {
   });
 }
 
-async function throwBall(img, ball, x, y, vx, vy) {
-  const rest = await simulateBall(ball, x, y, vx, vy);
+async function throwBall(img, ball, x, y, vx, vy, stopFollow, setBallX) {
+  // Atlas keeps chasing the ball while it is in the air and rolling.
+  // He can snatch the ball mid-roll once it is slow and within reach of his mouth.
+  const canGrab = (bx, by, bvx, bvy) => {
+    if (!img.isConnected) return true;
+    const floor = window.innerHeight - BALL_SIZE / 2 - 2;
+    if (by < floor - 6 || Math.abs(bvy) > 150 || Math.abs(bvx) > GRAB_MAX_SPEED) return false;
+    const rect = img.getBoundingClientRect();
+    const mouthX = bx < rect.left + rect.width / 2 ? rect.left : rect.right;
+    return Math.abs(mouthX - bx) < 14;
+  };
+  const rest = await simulateBall(ball, x, y, vx, vy, setBallX, canGrab);
+  stopFollow();
   if (!img.isConnected) {
     ball.remove();
     return;
