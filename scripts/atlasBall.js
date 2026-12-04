@@ -58,12 +58,16 @@ function attachBallDrag(img) {
     const startY = e.clientY;
     let ball = null;
     let samples = [];
+    let stopFollow = null;
+    let ballX = startX;
 
     const onMove = (ev) => {
       if (!ball) {
         if (Math.hypot(ev.clientX - startX, ev.clientY - startY) < DRAG_THRESHOLD) return;
         ball = startBallDrag(img);
+        stopFollow = followBall(img, () => ballX);
       }
+      ballX = ev.clientX;
       const now = performance.now();
       samples.push({ x: ev.clientX, y: ev.clientY, t: now });
       samples = samples.filter((s) => now - s.t <= THROW_SAMPLE_MS);
@@ -75,6 +79,7 @@ function attachBallDrag(img) {
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onUp);
       if (!ball) return;
+      stopFollow();
       atlasLastDragEnd = performance.now();
 
       let vx = 0;
@@ -111,6 +116,44 @@ function startBallDrag(img) {
   const ball = createTennisBall();
   document.body.appendChild(ball);
   return ball;
+}
+
+// While the ball is held, Atlas runs along the ground after it and wags when he catches up.
+function followBall(img, getBallX) {
+  let raf = 0;
+  let prev = performance.now();
+  let mode = "wag";
+  let left = parseFloat(img.style.left);
+
+  function setMode(next) {
+    if (next === mode) return;
+    mode = next;
+    img.setGif(next === "run" ? getWalkingAtlasImageUrl() : getWaggingAtlasImageUrl(), true);
+  }
+
+  function frame(now) {
+    const dt = Math.min((now - prev) / 1000, 0.05);
+    prev = now;
+    if (!img.isConnected) return;
+
+    const width = img.getBoundingClientRect().width;
+    const ballX = getBallX();
+    const faceLeft = ballX < left + width / 2;
+    const targetLeft = faceLeft ? ballX - 4 : ballX - width + 4;
+    const dist = targetLeft - left;
+
+    if (Math.abs(dist) > 6) {
+      left += Math.sign(dist) * Math.min(Math.abs(dist), DOG_RUN_SPEED * dt);
+      img.style.left = `${left}px`;
+      img.style.transform = faceLeft ? "scaleX(-1)" : "";
+      setMode("run");
+    } else {
+      setMode("wag");
+    }
+    raf = requestAnimationFrame(frame);
+  }
+  raf = requestAnimationFrame(frame);
+  return () => cancelAnimationFrame(raf);
 }
 
 function sleep(ms) {
